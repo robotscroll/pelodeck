@@ -78,7 +78,7 @@ class PelotonBikeInterfaceDataSource(
 
     private val callback = object : IBikeCallback.Stub() {
         override fun onSensorDataChange(bikeData: BikeData?) {
-            if (bikeData == null) return
+            if (!started || bikeData == null) return
             framesReceived++
             _metrics.value = bikeData.toBikeMetrics()
             if (_connectionState.value != ConnectionState.Connected) {
@@ -98,6 +98,7 @@ class PelotonBikeInterfaceDataSource(
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            if (!started) return
             Log.i(TAG, "affernet IBikeInterface connected: $name")
             val iface = IBikeInterface.Stub.asInterface(binder)
             if (iface == null) {
@@ -109,8 +110,15 @@ class PelotonBikeInterfaceDataSource(
                 iface.registerCallback(callback, CLIENT_ID)
                 rebinder.reset()
                 // Stay Unavailable until the first frame actually arrives.
-            } catch (e: RemoteException) {
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Affernet denied callback registration; trying read-only fallback", e)
+                service = null
+                unbindQuietly()
+                _connectionState.value = ConnectionState.Unavailable
+            } catch (e: Exception) {
                 Log.w(TAG, "registerCallback failed", e)
+                service = null
+                unbindQuietly()
                 _connectionState.value = ConnectionState.Unavailable
             }
         }
