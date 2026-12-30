@@ -18,6 +18,10 @@ This public APK is an early **debug test build**. PeloDeck received a source-lev
 
 The test build includes hardware diagnostics to help investigate connectivity to the bike's sensor service, along with Android debug-build capabilities. On compatible bikes, the app reads cadence, resistance and output from the Peloton sensor service. Install it over an existing compatible build to preserve app data. Updates require the same application ID and signing key. Browser sign-ins are shared across rider profiles.
 
+## December telemetry compatibility test (1.0.1)
+
+Handles Affernet callback registration denial without crashing, then tries read-only original-Bike SensorData and workout metrics service. No firmware downgrade, service disabling, USB controller takeover or resistance-control commands. If no real readings arrive, metrics remain unavailable. Device verification is required; support for every model is not guaranteed. Source adapted from OpenRide and AfferFree; bundled license included. Build locally with the original debug signing key to retain installed app data.
+
 ## Build and install
 
 Open the project in Android Studio, configure the local Android SDK, and build the debug variant using `gradlew assembleDebug`. The APK appears under `app/build/outputs/apk/debug/`. Install updates over the existing app to retain its data. Release builds require your own signing configuration and further security testing.
