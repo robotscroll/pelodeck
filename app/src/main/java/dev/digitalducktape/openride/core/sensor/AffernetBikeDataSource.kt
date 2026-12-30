@@ -56,6 +56,7 @@ class AffernetBikeDataSource(
     private val scope: CoroutineScope,
     private val v1: BoundBikeDataSource,
     private val bikeInterface: PollableBikeDataSource,
+    private val fallback: BoundBikeDataSource? = null,
 ) : BikeDataSource {
 
     /** Production wiring: the two real affernet binder paths. */
@@ -63,6 +64,7 @@ class AffernetBikeDataSource(
         scope = scope,
         v1 = PelotonBikeDataSource(context),
         bikeInterface = PelotonBikeInterfaceDataSource(context),
+        fallback = ReadOnlyFallbackDataSource(context, scope),
     )
 
     private val _metrics = MutableStateFlow(BikeMetrics.ZERO)
@@ -82,18 +84,34 @@ class AffernetBikeDataSource(
     /** Everything [start] launches, so [stop] can take it all down. */
     private val jobs = mutableListOf<Job>()
     private var pollJob: Job? = null
+    private var raceJob: Job? = null
 
     /** Binds both interfaces and starts the race. Safe on any device; never throws. */
     fun start() {
+        if (jobs.isNotEmpty()) return
         v1.start()
         bikeInterface.start()
 
-        jobs += scope.launch { race() }
+        raceJob = scope.launch { race() }.also { jobs += it }
         jobs += scope.launch {
             // Give the push paths a fair chance before falling back to polling, so a board that
             // does push is never polled needlessly.
             delay(PUSH_GRACE_MS)
             if (activePath == null) startPolling()
+            delay(2_000)
+            if (activePath == null && fallback != null) {
+                raceJob?.cancel()
+                pollJob?.cancel()
+                pollJob = null
+                v1.stop()
+                bikeInterface.stop()
+                fallback.start()
+                while (fallback.connectionState.value != ConnectionState.Connected) delay(RACE_POLL_MS)
+                activePath = "Read-only fallback"
+                Log.i(TAG, "sensor path adopted: read-only fallback")
+                jobs += scope.launch { fallback.metrics.collect { _metrics.value = it } }
+                jobs += scope.watchFrames(fallback.connectionState, { fallback.framesReceived }, _connectionState)
+            }
         }
     }
 
@@ -102,8 +120,10 @@ class AffernetBikeDataSource(
         jobs.forEach { it.cancel() }
         jobs.clear()
         pollJob = null
+        raceJob = null
         v1.stop()
         bikeInterface.stop()
+        fallback?.stop()
         activePath = null
         _connectionState.value = ConnectionState.Unavailable
     }
