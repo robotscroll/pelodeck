@@ -102,7 +102,7 @@ class PelotonBikeDataSource(
      */
     private val callback = object : IV1Callback.Stub() {
         override fun onSensorDataChange(bikeData: BikeData?) {
-            if (bikeData == null) return
+            if (!started || bikeData == null) return
             framesReceived++
             _metrics.value = bikeData.toBikeMetrics()
             // First real frame is the only honest signal that the link is live.
@@ -123,6 +123,7 @@ class PelotonBikeDataSource(
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            if (!started) return
             Log.i(TAG, "affernet sensor service connected: $name")
             val iface = IV1Interface.Stub.asInterface(binder)
             if (iface == null) {
@@ -138,8 +139,15 @@ class PelotonBikeDataSource(
                 // ignores this and streams at its own cadence.
                 runCatching { iface.setCallbackReportRate(REPORT_RATE_MS) }
                 // Stay Unavailable until the first frame actually arrives (see onSensorDataChange).
-            } catch (e: RemoteException) {
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Affernet denied callback registration; trying read-only fallback", e)
+                service = null
+                unbindQuietly()
+                _connectionState.value = ConnectionState.Unavailable
+            } catch (e: Exception) {
                 Log.w(TAG, "registerCallback failed", e)
+                service = null
+                unbindQuietly()
                 _connectionState.value = ConnectionState.Unavailable
             }
         }
