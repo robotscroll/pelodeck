@@ -15,7 +15,7 @@ private data class ClassSearch(val title: String, val query: String)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ClassSelectDialog(onDismiss: () -> Unit, onSearch: (String) -> Unit) {
+fun ClassSelectDialog(onDismiss: () -> Unit, onSearch: (ClassTarget) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("class_searches", 0) }
     val saved = remember {
@@ -60,10 +60,10 @@ fun ClassSelectDialog(onDismiss: () -> Unit, onSearch: (String) -> Unit) {
         title = { Text("Class Select") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 540.dp)) {
-                Text("Choose a search, then pick a video on YouTube.", style = MaterialTheme.typography.bodyMedium)
+                if (category != "Instructors") Text("Choose a search, then pick a video on YouTube.", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Just Spin", "Arms and Spin", "Yoga / Stretching", "My Searches").forEach { name ->
+                    listOf("Just Spin", "Arms and Spin", "Yoga / Stretching", "Instructors", "My Searches").forEach { name ->
                         FilterChip(selected = category == name, onClick = { category = name }, label = { Text(name) })
                     }
                 }
@@ -75,10 +75,11 @@ fun ClassSelectDialog(onDismiss: () -> Unit, onSearch: (String) -> Unit) {
                     }) { Text("Save search") }
                     if (saved.isEmpty()) Text("Save a teacher or search to find it again here.")
                 }
-                LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                if (category == "Instructors") InstructorPicker(onSearch)
+                else LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
                     items(choices) { choice ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton(onClick = { onSearch(choice.query) }, modifier = Modifier.weight(1f)) {
+                            TextButton(onClick = { onSearch(ClassTarget.Search(choice.query)) }, modifier = Modifier.weight(1f)) {
                                 Text(choice.title, modifier = Modifier.fillMaxWidth())
                             }
                             if (category == "My Searches") TextButton(onClick = { saved.remove(choice); persist() }) { Text("Remove") }

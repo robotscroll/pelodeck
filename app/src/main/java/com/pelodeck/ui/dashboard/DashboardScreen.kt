@@ -28,6 +28,7 @@ import com.pelodeck.ui.dashboard.components.BottomBar
 import com.pelodeck.ui.dashboard.components.CenterBrowserPanel
 import com.pelodeck.ui.dashboard.components.LeftTelemetryPanel
 import com.pelodeck.ui.dashboard.components.RightTelemetryPanel
+import com.pelodeck.ui.dashboard.components.ClassTarget
 import com.pelodeck.ui.dashboard.components.TopBar
 import com.pelodeck.ui.theme.PeloDeckTheme
 
@@ -48,7 +49,7 @@ fun DashboardScreen(
 
     var fullscreenView by remember { mutableStateOf<View?>(null) }
     var exitFullscreen by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var classRequest by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var classRequest by remember { mutableStateOf<Pair<Int, ClassTarget>?>(null) }
     val colors = PeloDeckTheme.colors
 
     // Ensure ride is automatically started whenever we enter PeloDeck
