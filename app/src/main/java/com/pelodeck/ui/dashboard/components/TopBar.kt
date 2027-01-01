@@ -63,7 +63,7 @@ fun TopBar(
     currentSkin: ThemeSkin,
     telemetry: BikeTelemetry,
     onSkinSelected: (ThemeSkin) -> Unit,
-    onClassSearch: (String) -> Unit,
+    onClassSearch: (ClassTarget) -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenDiagnostics: () -> Unit,

@@ -45,3 +45,9 @@ The hardware service integration incorporates material from OpenRide. See OPENRI
 ## Limitations
 
 PeloDeck is an independent project and is not affiliated with Peloton. Hardware and video playback depend on device firmware and website behavior. Bike firmware and system WebView security updates are provided by the device or WebView vendor. Further device and security testing is planned for the public APK.
+
+## Instructor directory
+
+In builds with **Class Select → Instructors**, choose a teacher for their welcome, class description, optional introductions and recent YouTube uploads. The existing test release predates this feature.
+
+Creators can [submit a channel and cover by pull request](instructors/README.md). Approved entries appear after merge and cache refresh. Only the profile is reviewed. New uploads come directly from the creator's YouTube channel.

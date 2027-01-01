@@ -79,7 +79,7 @@ import com.pelodeck.ui.theme.PeloDeckTheme
 @Composable
 fun CenterBrowserPanel(
     bookmarks: List<Bookmark>,
-    classRequest: Pair<Int, String>? = null,
+    classRequest: Pair<Int, ClassTarget>? = null,
     onAddBookmark: (String, String) -> Unit,
     onFullscreenChanged: (View?, (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
@@ -99,7 +99,11 @@ fun CenterBrowserPanel(
         val request = classRequest
         val browser = webViewInstance
         if (request != null && browser != null) {
-            val url = "https://www.youtube.com/results?search_query=" + Uri.encode(request.second)
+            val url = when (val target = request.second) {
+                is ClassTarget.Search -> "https://www.youtube.com/results?search_query=" + Uri.encode(target.query)
+                is ClassTarget.Video -> "https://www.youtube.com/watch?v=${target.id}"
+                is ClassTarget.Uploads -> "https://www.youtube.com/channel/${target.channel}/videos"
+            }
             inputUrl = url
             browser.loadUrl(url)
         }
